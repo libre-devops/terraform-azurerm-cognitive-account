@@ -20,7 +20,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -28,7 +28,7 @@ module "rg" {
 # Destination for the account diagnostics.
 module "log_analytics" {
   source  = "libre-devops/log-analytics-workspace/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -105,7 +105,7 @@ module "cognitive_account" {
 # Ship both accounts' logs and metrics to the workspace via the diagnostic-settings module.
 module "diagnostics" {
   source  = "libre-devops/diagnostic-settings/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   log_analytics_workspace_id = module.log_analytics.workspace_ids[local.law_name]
 

@@ -58,7 +58,7 @@ projects with the companion `ai-foundry-project` module. The resource group is p
 ```hcl
 module "cognitive_account" {
   source  = "libre-devops/cognitive-account/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -83,6 +83,18 @@ module "cognitive_account" {
 Because keys are disabled, an OpenAI-compatible client authenticates with an Entra token and the
 calling identity needs `Cognitive Services OpenAI User` on the account (grant it with the
 `role-assignment` module).
+
+## Upgrading from 4.x
+
+Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 changed nothing this module
+sets on `azurerm_cognitive_account`, `azurerm_cognitive_account_rai_policy` or
+`azurerm_cognitive_deployment`, so the inputs are the same and a 4.x call works unchanged. (azurerm 5
+removed `azurerm_ai_services`, which this module never used; `kind = "AIServices"` here is its
+replacement.)
+
+azurerm 5 also registers no resource providers by default. The subscription needs
+`Microsoft.CognitiveServices` registered; list it in the provider's `resource_providers_to_register`,
+as the examples do.
 
 ## Examples
 
