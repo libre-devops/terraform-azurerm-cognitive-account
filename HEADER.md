@@ -39,7 +39,9 @@ Secure defaults, all caller-overridable:
 - **No public endpoint**: `public_network_access_enabled = false`. Pair with a private endpoint (the
   `private-endpoint` module), or set it `true` with a deny-by-default `network_acls` allow-list.
 - **System-assigned identity** and a **custom subdomain** (defaulted to the account name), both needed
-  for token auth and for Azure AI Foundry project management.
+  for token auth and for Azure AI Foundry project management. Set `identity` for user-assigned
+  identities (`UserAssigned` or `"SystemAssigned, UserAssigned"` with `identity_ids`), or
+  `identity = { type = "None" }` for none on an account without project management.
 - **A hardened default RAI policy** for OpenAI / AIServices accounts: Content Safety harm filters
   (Hate, Sexual, Violence, Self-harm) on both prompts and completions, plus **Prompt Shields**
   (Jailbreak and Indirect Attack / XPIA). It is attached to every deployment that does not name its
@@ -83,6 +85,21 @@ module "cognitive_account" {
 Because keys are disabled, an OpenAI-compatible client authenticates with an Entra token and the
 calling identity needs `Cognitive Services OpenAI User` on the account (grant it with the
 `role-assignment` module).
+
+## Upgrading from 5.0.x to 5.1.0
+
+`identity` now takes the shape every Libre DevOps module uses. An account without `identity` still
+gets a system-assigned identity, so its plan does not change. What changes:
+
+- `identity = { type = "None" }` leaves an account with no identity. Before 5.1.0 there was no way
+  to opt out. An account with `project_management_enabled = true` must keep an identity, and the
+  plan says so.
+- `identity.type` is required. `identity = {}`, which gave a system-assigned identity before,
+  fails the plan: remove the line (unset means SystemAssigned) or write
+  `identity = { type = "SystemAssigned" }`.
+- `identity.type` must be `None`, `SystemAssigned`, `UserAssigned` or
+  `"SystemAssigned, UserAssigned"`, and `identity_ids` is required for a `UserAssigned` type and not
+  allowed for the others. The plan checks both.
 
 ## Upgrading from 4.x
 

@@ -226,3 +226,75 @@ run "rejects_project_management_on_openai" {
 
   expect_failures = [var.cognitive_accounts]
 }
+
+# The identity is system-assigned unless the caller says otherwise.
+run "identity_none_omits_the_identity_block" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = { identity = { type = "None" } }
+    }
+  }
+
+  assert {
+    condition     = length(azurerm_cognitive_account.this["ais-ldo-uks-tst-01"].identity) == 0
+    error_message = "identity = { type = \"None\" } should omit the identity block."
+  }
+}
+
+run "user_assigned_identity_passes_through" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = {
+        identity = { type = "UserAssigned", identity_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-ldo-uks-tst-01"] }
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_cognitive_account.this["ais-ldo-uks-tst-01"].identity[0].type == "UserAssigned" && length(azurerm_cognitive_account.this["ais-ldo-uks-tst-01"].identity[0].identity_ids) == 1
+    error_message = "A caller's UserAssigned identity should reach the account unchanged."
+  }
+}
+
+run "rejects_an_unknown_identity_type" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = { identity = { type = "Systemassigned" } }
+    }
+  }
+
+  expect_failures = [var.cognitive_accounts]
+}
+
+run "rejects_user_assigned_identity_without_identity_ids" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = { identity = { type = "UserAssigned" } }
+    }
+  }
+
+  expect_failures = [var.cognitive_accounts]
+}
+
+run "rejects_project_management_without_an_identity" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = {
+        project_management_enabled = true
+        identity                   = { type = "None" }
+      }
+    }
+  }
+
+  expect_failures = [var.cognitive_accounts]
+}

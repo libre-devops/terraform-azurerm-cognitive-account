@@ -31,7 +31,9 @@ variable "cognitive_accounts" {
       dynamic_throttling_enabled    Let Azure smooth spikes over the rate limit.
       fqdns                         Allowed FQDNs when outbound access is restricted.
       outbound_network_access_restricted  Restrict the account's own outbound calls.
-      identity                      Managed identity. Default SystemAssigned.
+      identity                      Managed identity: unset means SystemAssigned, { type = "None" }
+                                    means none (not with project_management_enabled), and
+                                    UserAssigned or "SystemAssigned, UserAssigned" take identity_ids.
       network_acls                  Public-endpoint firewall (only meaningful when public access is
                                     enabled). default_action defaults to Deny.
       network_injection             Inject the account into a delegated subnet (scenario + subnet_id).
@@ -63,10 +65,11 @@ variable "cognitive_accounts" {
     custom_question_answering_search_service_id  = optional(string)
     custom_question_answering_search_service_key = optional(string)
 
+    # Identity. Unset means SystemAssigned; type "None" means no identity.
     identity = optional(object({
-      type         = optional(string, "SystemAssigned")
+      type         = string
       identity_ids = optional(list(string))
-    }), {})
+    }))
 
     network_acls = optional(object({
       default_action = optional(string, "Deny")
@@ -149,9 +152,27 @@ variable "cognitive_accounts" {
   validation {
     condition = alltrue([
       for a in values(var.cognitive_accounts) :
-      a.identity == null ? true : contains(["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], a.identity.type)
+      a.identity == null || contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], try(a.identity.type, ""))
     ])
-    error_message = "identity.type must be SystemAssigned, UserAssigned, or \"SystemAssigned, UserAssigned\"."
+    error_message = "identity.type must be None, SystemAssigned, UserAssigned or \"SystemAssigned, UserAssigned\" (leave identity unset for SystemAssigned)."
+  }
+
+  validation {
+    condition = alltrue([
+      for a in values(var.cognitive_accounts) : a.identity == null ? true : (
+        strcontains(try(a.identity.type, ""), "UserAssigned") ? length(coalesce(try(a.identity.identity_ids, null), [])) > 0 : length(coalesce(try(a.identity.identity_ids, null), [])) == 0
+      )
+    ])
+    error_message = "identity_ids is required for a UserAssigned identity type and not allowed for None or SystemAssigned."
+  }
+
+  # Foundry project management needs the account's identity, so it cannot be turned off there.
+  validation {
+    condition = alltrue([
+      for a in values(var.cognitive_accounts) :
+      a.project_management_enabled != true || try(a.identity.type, "SystemAssigned") != "None"
+    ])
+    error_message = "project_management_enabled needs an identity on the account: leave identity unset (SystemAssigned) or give it a type other than None."
   }
 
   validation {

@@ -19,7 +19,7 @@ output "endpoints" {
 }
 
 output "identities" {
-  description = "Map of account name to its managed identity { principal_id, tenant_id } (principal_id is populated for system-assigned identities)."
+  description = "Map of account name to its managed identity { principal_id, tenant_id }: the system-assigned identity every account has by default (null where identity is None; principal_id is empty for UserAssigned only)."
   value = {
     for k, v in azurerm_cognitive_account.this : k => try({
       principal_id = v.identity[0].principal_id

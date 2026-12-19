@@ -7,6 +7,14 @@ locals {
   rg                  = provider::azurerm::parse_resource_id(var.resource_group_id)
   resource_group_name = local.rg.resource_group_name
 
+  # System-assigned unless the caller says otherwise: identity = { type = "None" } opts out.
+  identities = {
+    for k, a in var.cognitive_accounts : k => (
+      a.identity == null ? { type = "SystemAssigned", identity_ids = tolist(null) } :
+      a.identity.type == "None" ? null : a.identity
+    )
+  }
+
   # Accounts that get the hardened default RAI policy. The opt-in resolves to true for OpenAI /
   # AIServices unless the caller overrides it; RAI policies apply only to those kinds.
   default_rai_accounts = {
@@ -105,7 +113,7 @@ resource "azurerm_cognitive_account" "this" {
   custom_question_answering_search_service_key = each.value.custom_question_answering_search_service_key
 
   dynamic "identity" {
-    for_each = each.value.identity != null ? [each.value.identity] : []
+    for_each = local.identities[each.key] == null ? [] : [local.identities[each.key]]
 
     content {
       type         = identity.value.type
