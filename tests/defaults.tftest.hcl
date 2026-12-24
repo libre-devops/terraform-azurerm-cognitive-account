@@ -76,6 +76,11 @@ run "creates_secure_foundry_account" {
   }
 
   assert {
+    condition     = alltrue([for f in azurerm_cognitive_account_rai_policy.default["ais-ldo-uks-tst-01"].content_filter : f.filter_enabled && f.block_enabled])
+    error_message = "Every filter of the default RAI policy should be on and should block."
+  }
+
+  assert {
     condition     = azurerm_cognitive_deployment.this["ais-ldo-uks-tst-01/gpt"].rai_policy_name == "ais-ldo-uks-tst-01-rai"
     error_message = "A deployment with no explicit policy should bind to the account's default RAI policy."
   }
@@ -167,7 +172,8 @@ run "custom_filter_severity" {
           "mixed" = {
             content_filters = [
               { name = "Hate", source = "Prompt" },
-              { name = "Violence", source = "Prompt", severity_threshold = "Low" },
+              { name = "Violence", source = "Completion", severity_threshold = "Low", filter_enabled = false, block_enabled = false },
+              { name = "Profanity", source = "Prompt" },
               { name = "Jailbreak", source = "Prompt" },
               { name = "Indirect Attack", source = "Prompt" },
               { name = "Protected Material Text", source = "Completion" },
@@ -185,8 +191,17 @@ run "custom_filter_severity" {
   assert {
     condition = [
       for f in azurerm_cognitive_account_rai_policy.custom["ais-ldo-uks-tst-01/mixed"].content_filter : f.severity_threshold == null ? "none" : f.severity_threshold
-    ] == ["Medium", "Low", "none", "none", "none", "none"]
+    ] == ["Medium", "Low", "Medium", "none", "none", "none", "none"]
     error_message = "A filter should be Medium, or what the caller gives, and a filter without a severity should get none."
+  }
+
+  assert {
+    condition = [
+      for f in azurerm_cognitive_account_rai_policy.custom["ais-ldo-uks-tst-01/mixed"].content_filter : [f.name, f.source, f.filter_enabled, f.block_enabled]
+      ] == [
+      for f in var.cognitive_accounts["ais-ldo-uks-tst-01"].rai_policies["mixed"].content_filters : [f.name, f.source, f.filter_enabled, f.block_enabled]
+    ]
+    error_message = "Everything else about a filter should be what the caller gives."
   }
 
   assert {

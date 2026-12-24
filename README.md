@@ -86,6 +86,13 @@ Because keys are disabled, an OpenAI-compatible client authenticates with an Ent
 calling identity needs `Cognitive Services OpenAI User` on the account (grant it with the
 `role-assignment` module).
 
+## Upgrading to 5.2.1
+
+5.0.0 to 5.2.0 gave the two Prompt Shields of the default RAI policy a severity, which azurerm 5 refuses,
+so an OpenAI or AIServices account could not be planned with the defaults. If you set
+`enable_prompt_shields = false` or `create_default_rai_policy = false` to get round that, take it out again
+to have the Prompt Shields back.
+
 ## Upgrading from 5.0.x to 5.1.0
 
 `identity` now takes the shape every Libre DevOps module uses. An account without `identity` still
@@ -103,11 +110,14 @@ gets a system-assigned identity, so its plan does not change. What changes:
 
 ## Upgrading from 4.x
 
-Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 changed nothing this module
-sets on `azurerm_cognitive_account`, `azurerm_cognitive_account_rai_policy` or
-`azurerm_cognitive_deployment`, so the inputs are the same and a 4.x call works unchanged. (azurerm 5
-removed `azurerm_ai_services`, which this module never used; `kind = "AIServices"` here is its
-replacement.)
+Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. Go straight to 5.2.1 or later: 5.0.0 to
+5.2.0 cannot be planned with the default RAI policy.
+
+azurerm 5 changed one thing this module sets. The content filters `Jailbreak`, `Indirect Attack`,
+`Protected Material Text` and `Protected Material Code` needed a `severity_threshold` before, and azurerm 5
+refuses one, so take it out of those filters in `rai_policies`. Apart from that and `identity` (above), a
+4.x call works unchanged. (azurerm 5 removed `azurerm_ai_services`, which this module never used;
+`kind = "AIServices"` here is its replacement.)
 
 azurerm 5 also registers no resource providers by default. The subscription needs
 `Microsoft.CognitiveServices` registered; list it in the provider's `resource_providers_to_register`,
