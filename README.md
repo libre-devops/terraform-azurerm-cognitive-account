@@ -110,13 +110,14 @@ gets a system-assigned identity, so its plan does not change. What changes:
 
 ## Upgrading from 4.x
 
-Version 5 of this module requires azurerm `>= 5.0.0, < 6.0.0`. Go straight to 5.2.1 or later: 5.0.0 to
-5.2.0 cannot be planned with the default RAI policy.
+Version 5 of this module requires Terraform 1.17 or later and azurerm `>= 5.0.0, < 6.0.0`. Go straight to
+5.2.1 or later: 5.0.0 to 5.2.0 cannot be planned with the default RAI policy.
 
 azurerm 5 changed one thing this module sets. The content filters `Jailbreak`, `Indirect Attack`,
 `Protected Material Text` and `Protected Material Code` needed a `severity_threshold` before, and azurerm 5
 refuses one, so take it out of those filters in `rai_policies`. Apart from that and `identity` (above), a
-4.x call works unchanged. (azurerm 5 removed `azurerm_ai_services`, which this module never used;
+4.x call works unchanged. The first plan changes the default RAI policy in place, to take the severity
+off its two Prompt Shields. (azurerm 5 removed `azurerm_ai_services`, which this module never used;
 `kind = "AIServices"` here is its replacement.)
 
 azurerm 5 also registers no resource providers by default. The subscription needs
