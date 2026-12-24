@@ -78,8 +78,8 @@ resource "azurerm_cognitive_account_rai_policy" "module_defaults" {
       { name = "Violence", source = "Completion", filter_enabled = true, block_enabled = true, severity_threshold = "Medium" },
       { name = "Selfharm", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = "Medium" },
       { name = "Selfharm", source = "Completion", filter_enabled = true, block_enabled = true, severity_threshold = "Medium" },
-      { name = "Jailbreak", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = "High" },
-      { name = "Indirect Attack", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = "High" },
+      { name = "Jailbreak", source = "Prompt", filter_enabled = true, block_enabled = true },
+      { name = "Indirect Attack", source = "Prompt", filter_enabled = true, block_enabled = true },
     ]
   }
 }

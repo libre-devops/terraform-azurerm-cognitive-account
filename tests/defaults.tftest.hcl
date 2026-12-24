@@ -66,6 +66,15 @@ run "creates_secure_foundry_account" {
     error_message = "The Indirect Attack (XPIA) Prompt Shield must be present by default."
   }
 
+  # The provider refuses a severity on a Prompt Shield, which a mocked plan does not show.
+  assert {
+    condition = alltrue([
+      for f in azurerm_cognitive_account_rai_policy.default["ais-ldo-uks-tst-01"].content_filter :
+      contains(["Jailbreak", "Indirect Attack"], f.name) ? f.severity_threshold == null : f.severity_threshold == "Medium"
+    ])
+    error_message = "The harm filters should have the Medium severity, and the Prompt Shields none."
+  }
+
   assert {
     condition     = azurerm_cognitive_deployment.this["ais-ldo-uks-tst-01/gpt"].rai_policy_name == "ais-ldo-uks-tst-01-rai"
     error_message = "A deployment with no explicit policy should bind to the account's default RAI policy."
@@ -143,6 +152,46 @@ run "custom_rai_policy_is_created" {
   assert {
     condition     = length(azurerm_cognitive_account_rai_policy.custom["ais-ldo-uks-tst-01/strict"].content_filter) == 2
     error_message = "A custom RAI policy should be created with its supplied content filters."
+  }
+}
+
+# A custom filter is Medium unless it says otherwise. The four filters that are only on or off get no
+# severity, because the provider refuses one there, which a mocked plan does not show.
+run "custom_filter_severity" {
+  command = plan
+
+  variables {
+    cognitive_accounts = {
+      "ais-ldo-uks-tst-01" = {
+        rai_policies = {
+          "mixed" = {
+            content_filters = [
+              { name = "Hate", source = "Prompt" },
+              { name = "Violence", source = "Prompt", severity_threshold = "Low" },
+              { name = "Jailbreak", source = "Prompt" },
+              { name = "Indirect Attack", source = "Prompt" },
+              { name = "Protected Material Text", source = "Completion" },
+              { name = "Protected Material Code", source = "Completion" },
+            ]
+          }
+          "one-filter" = {
+            content_filters = [{ name = "Sexual", source = "Completion" }]
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition = [
+      for f in azurerm_cognitive_account_rai_policy.custom["ais-ldo-uks-tst-01/mixed"].content_filter : f.severity_threshold == null ? "none" : f.severity_threshold
+    ] == ["Medium", "Low", "none", "none", "none", "none"]
+    error_message = "A filter should be Medium, or what the caller gives, and a filter without a severity should get none."
+  }
+
+  assert {
+    condition     = azurerm_cognitive_account_rai_policy.custom["ais-ldo-uks-tst-01/one-filter"].content_filter[0].severity_threshold == "Medium"
+    error_message = "Two custom policies with a different number of filters should both be created."
   }
 }
 

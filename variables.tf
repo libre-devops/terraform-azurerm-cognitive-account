@@ -42,7 +42,10 @@ variable "cognitive_accounts" {
       create_default_rai_policy     Build the hardened default RAI policy. null (default) means true
                                     for OpenAI / AIServices, false otherwise.
       default_rai_policy            Tuning for that default policy (severity, mode, prompt shields).
-      rai_policies                  Extra custom RAI policies keyed by policy name.
+      rai_policies                  Extra custom RAI policies keyed by policy name. A filter's
+                                    severity_threshold defaults to Medium. Leave it out for
+                                    Jailbreak, Indirect Attack, Protected Material Text and Protected
+                                    Material Code: they have none, and azurerm refuses one.
       deployments                   Model deployments keyed by deployment name.
       qna_runtime_endpoint, custom_question_answering_*, metrics_advisor_*  Legacy kind passthroughs.
   EOT
@@ -114,7 +117,7 @@ variable "cognitive_accounts" {
         source             = string
         filter_enabled     = optional(bool, true)
         block_enabled      = optional(bool, true)
-        severity_threshold = optional(string, "Medium")
+        severity_threshold = optional(string)
       }))
     })), {})
 

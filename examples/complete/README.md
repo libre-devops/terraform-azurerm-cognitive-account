@@ -109,6 +109,9 @@ module "cognitive_account" {
             { name = "Hate", source = "Completion", severity_threshold = "Low" },
             { name = "Violence", source = "Prompt", severity_threshold = "Low" },
             { name = "Violence", source = "Completion", severity_threshold = "Low" },
+            # The Prompt Shields are on or off, and have no severity.
+            { name = "Jailbreak", source = "Prompt" },
+            { name = "Indirect Attack", source = "Prompt" },
           ]
         }
       }

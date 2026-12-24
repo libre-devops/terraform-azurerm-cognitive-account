@@ -24,10 +24,12 @@ locals {
 
   harm_categories = ["Hate", "Sexual", "Violence", "Selfharm"]
 
+  # These filters are on or off and have no severity. azurerm 5 refuses a plan that gives them one.
+  filters_without_severity = ["Jailbreak", "Indirect Attack", "Protected Material Text", "Protected Material Code"]
+
   # Content filters for each default policy: the four harm categories on both prompt and completion,
   # plus the two Prompt Shields (Jailbreak and Indirect Attack / XPIA, prompt-source only) when
-  # enabled. Names use the API's PascalCase to avoid perpetual drift (provider issue #31632). The
-  # Prompt Shield severity has no effect but the provider requires a value, so it is set to High.
+  # enabled. Names use the API's PascalCase to avoid perpetual drift (provider issue #31632).
   default_rai_filters = {
     for name, a in local.default_rai_accounts : name => concat(
       flatten([
@@ -42,8 +44,8 @@ locals {
         ]
       ]),
       a.default_rai_policy.enable_prompt_shields ? [
-        { name = "Jailbreak", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = "High" },
-        { name = "Indirect Attack", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = "High" },
+        { name = "Jailbreak", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = tostring(null) },
+        { name = "Indirect Attack", source = "Prompt", filter_enabled = true, block_enabled = true, severity_threshold = tostring(null) },
       ] : []
     )
   }
@@ -62,7 +64,12 @@ locals {
         base_policy_name = p.base_policy_name
         mode             = p.mode
         tags             = p.tags
-        content_filters  = p.content_filters
+        # Medium unless the caller says otherwise, and nothing for a filter that takes no severity.
+        content_filters = [
+          for f in p.content_filters : merge(f, {
+            severity_threshold = f.severity_threshold != null || contains(local.filters_without_severity, f.name) ? f.severity_threshold : "Medium"
+          })
+        ]
       }
     }
   ]...)
